@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyCast – Live Weather App</title>
+  <meta name="description" content="Get real-time weather updates for any city in the world. Check current temperature, humidity, wind speed, UV index, and a 5-day forecast with SkyCast." />
+  <meta property="og:title" content="SkyCast – Live Weather App" />
+  <meta property="og:description" content="Search weather by city with beautiful dynamic themes and detailed forecasts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-clear-day" id="app-body">
+
+  <!-- Animated background -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ===== HEADER ===== -->
+    <header class="app-header">
+      <div class="logo" role="banner">
+        <span class="logo-icon" aria-hidden="true">🌤</span>
+        <span class="logo-text">SkyCast</span>
+      </div>
+
+      <div class="search-wrapper">
+        <div class="search-box" role="search">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input
+            type="text"
+            id="city-input"
+            placeholder="Search any city…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search city"
+            aria-autocomplete="list"
+            aria-controls="autocomplete-list"
+            aria-expanded="false"
+          />
+          <button id="clear-btn" class="clear-btn" aria-label="Clear search" title="Clear" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <ul class="autocomplete-list" id="autocomplete-list" role="listbox" aria-label="City suggestions"></ul>
+      </div>
+
+      <div class="header-actions">
+        <button id="geo-btn" class="icon-btn" aria-label="Use my location" title="Use my location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>
+            <circle cx="12" cy="12" r="9" stroke-dasharray="4 3" opacity="0.4"/>
+          </svg>
+        </button>
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button id="unit-c" class="unit-btn active" aria-pressed="true" data-unit="C">°C</button>
+          <button id="unit-f" class="unit-btn" aria-pressed="false" data-unit="F">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Recent Searches -->
+    <section class="recent-section" id="recent-section" aria-label="Recent searches" hidden>
+      <span class="recent-label">Recent:</span>
+      <div class="recent-tags" id="recent-tags" role="list"></div>
+    </section>
+
+    <!-- Quick Picks (shown on welcome) -->
+    <div class="quick-picks" id="quick-picks" aria-label="Quick city picks">
+      <span class="quick-label">Try:</span>
+      <button class="quick-btn" data-city="London" id="qp-london">London</button>
+      <button class="quick-btn" data-city="Tokyo" id="qp-tokyo">Tokyo</button>
+      <button class="quick-btn" data-city="New York" id="qp-newyork">New York</button>
+      <button class="quick-btn" data-city="Dubai" id="qp-dubai">Dubai</button>
+      <button class="quick-btn" data-city="Sydney" id="qp-sydney">Sydney</button>
+      <button class="quick-btn" data-city="Paris" id="qp-paris">Paris</button>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="app-main" id="app-main">
+
+      <!-- WELCOME STATE -->
+      <div class="state-container" id="state-welcome">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" class="welcome-svg">
+              <defs>
+                <linearGradient id="sun-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFE55C"/>
+                  <stop offset="100%" stop-color="#FF9900"/>
+                </linearGradient>
+                <linearGradient id="cloud-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.95)"/>
+                  <stop offset="100%" stop-color="rgba(200,225,255,0.9)"/>
+                </linearGradient>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                  <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <!-- Sun -->
+              <g class="svg-sun" transform="translate(42,42)" filter="url(#glow)">
+                <circle cx="0" cy="0" r="16" fill="url(#sun-grad)"/>
+                <line x1="0" y1="-24" x2="0" y2="-28" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="0" y1="24" x2="0" y2="28" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="-24" y1="0" x2="-28" y2="0" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="24" y1="0" x2="28" y2="0" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="-17" y1="-17" x2="-20" y2="-20" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="17" y1="-17" x2="20" y2="-20" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="-17" y1="17" x2="-20" y2="20" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+                <line x1="17" y1="17" x2="20" y2="20" stroke="#FFE55C" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <!-- Cloud -->
+              <g class="svg-cloud" transform="translate(16,18)">
+                <ellipse cx="72" cy="72" rx="26" ry="16" fill="url(#cloud-grad)"/>
+                <ellipse cx="58" cy="78" rx="18" ry="13" fill="url(#cloud-grad)"/>
+                <ellipse cx="87" cy="78" rx="16" ry="12" fill="url(#cloud-grad)"/>
+                <ellipse cx="72" cy="82" rx="24" ry="12" fill="url(#cloud-grad)"/>
+              </g>
+            </svg>
+          </div>
+          <h1 class="empty-title">Weather, anywhere.</h1>
+          <p class="empty-sub">Search a city above or tap <strong>GPS</strong> to get local weather.</p>
+        </div>
+      </div>
+
+      <!-- LOADING STATE -->
+      <div class="state-container" id="state-loading" hidden>
+        <div class="skeleton-wrapper">
+          <div class="skeleton-hero glass-panel">
+            <div class="sk-block sk-city"></div>
+            <div class="sk-block sk-temp"></div>
+            <div class="sk-block sk-desc"></div>
+          </div>
+          <div class="skeleton-details">
+            <div class="sk-block sk-card"></div>
+            <div class="sk-block sk-card"></div>
+            <div class="sk-block sk-card"></div>
+            <div class="sk-block sk-card"></div>
+            <div class="sk-block sk-card"></div>
+            <div class="sk-block sk-card"></div>
+          </div>
+          <div class="skeleton-forecast">
+            <div class="sk-block sk-fc"></div>
+            <div class="sk-block sk-fc"></div>
+            <div class="sk-block sk-fc"></div>
+            <div class="sk-block sk-fc"></div>
+            <div class="sk-block sk-fc"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ERROR STATE -->
+      <div class="state-container" id="state-error" hidden>
+        <div class="error-card glass-panel" role="alert" aria-live="assertive">
+          <div class="error-emoji" id="error-emoji" aria-hidden="true">🔍</div>
+          <h2 class="error-title" id="error-title">City Not Found</h2>
+          <p class="error-message" id="error-message">We couldn't find weather data for this location. Please check the spelling and try again.</p>
+          <div class="error-actions">
+            <button id="retry-btn" class="btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                <path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 .49-5.12"/>
+              </svg>
+              Try Again
+            </button>
+            <button id="geo-btn-fallback" class="btn-secondary">📍 Use My Location</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEATHER DISPLAY STATE -->
+      <div class="state-container" id="state-weather" hidden>
+
+        <!-- Hero Card -->
+        <section class="weather-hero glass-panel" aria-label="Current weather">
+          <div class="hero-left">
+            <div class="city-info">
+              <h1 class="city-name" id="city-name">—</h1>
+              <p class="city-country" id="city-country">—</p>
+              <p class="weather-time" id="weather-time"></p>
+            </div>
+            <div class="temp-row">
+              <span class="temp-value" id="temp-value">—</span>
+              <span class="temp-symbol" id="temp-symbol">°C</span>
+            </div>
+            <p class="weather-desc" id="weather-desc">—</p>
+            <p class="feels-like" id="feels-like">Feels like —</p>
+            <div class="minmax-row" id="minmax-row">
+              <span class="minmax-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="14" height="14"><polyline points="18 15 12 9 6 15"/></svg>
+                <span id="temp-max">—</span>
+              </span>
+              <span class="minmax-sep">/</span>
+              <span class="minmax-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="14" height="14"><polyline points="6 9 12 15 18 9"/></svg>
+                <span id="temp-min">—</span>
+              </span>
+            </div>
+          </div>
+          <div class="hero-right" aria-hidden="true">
+            <div class="weather-icon-wrap" id="weather-icon-wrap"></div>
+          </div>
+        </section>
+
+        <!-- Details Grid -->
+        <section class="details-section" aria-label="Weather details">
+          <div class="details-grid">
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                </svg>
+                <span class="detail-label">Humidity</span>
+              </div>
+              <span class="detail-value" id="humidity-val">—</span>
+              <div class="detail-bar-wrap"><div class="detail-bar" id="humidity-bar"></div></div>
+            </div>
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+                </svg>
+                <span class="detail-label">Wind Speed</span>
+              </div>
+              <span class="detail-value" id="wind-val">—</span>
+              <span class="detail-sub" id="wind-dir-val">Direction: —</span>
+            </div>
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="5"/>
+                  <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                  <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <span class="detail-label">UV Index</span>
+              </div>
+              <span class="detail-value" id="uv-val">—</span>
+              <span class="detail-sub" id="uv-label">—</span>
+            </div>
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+                </svg>
+                <span class="detail-label">Cloud Cover</span>
+              </div>
+              <span class="detail-value" id="cloud-val">—</span>
+              <div class="detail-bar-wrap"><div class="detail-bar cloud-bar" id="cloud-bar"></div></div>
+            </div>
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="8" y1="19" x2="8" y2="21"/><line x1="8" y1="13" x2="8" y2="15"/>
+                  <line x1="16" y1="19" x2="16" y2="21"/><line x1="16" y1="13" x2="16" y2="15"/>
+                  <line x1="12" y1="21" x2="12" y2="23"/><line x1="12" y1="15" x2="12" y2="17"/>
+                  <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+                </svg>
+                <span class="detail-label">Precipitation</span>
+              </div>
+              <span class="detail-value" id="precip-val">—</span>
+              <span class="detail-sub" id="precip-label">—</span>
+            </div>
+
+            <div class="detail-card glass-panel">
+              <div class="detail-header">
+                <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span class="detail-label">Visibility</span>
+              </div>
+              <span class="detail-value" id="visibility-val">—</span>
+              <span class="detail-sub" id="visibility-label">—</span>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 5-Day Forecast -->
+        <section class="forecast-section" aria-label="5-day weather forecast">
+          <h2 class="section-title">5-Day Forecast</h2>
+          <div class="forecast-grid" id="forecast-grid" role="list"></div>
+        </section>
+
+      </div>
+      <!-- end state-weather -->
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <p>Powered by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> &nbsp;·&nbsp; Free &amp; No API key &nbsp;·&nbsp; SkyCast © 2025</p>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
